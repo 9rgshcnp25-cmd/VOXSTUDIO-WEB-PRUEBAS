@@ -4,7 +4,7 @@
   <base href="/">
   <meta charset="UTF-8">
   <meta http-equiv="X-UA-Compatible" content="IE=edge">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <meta name="apple-mobile-web-app-title" content="VOXSTUDIO WEB">
@@ -16,9 +16,45 @@
   <link rel="icon" type="image/png" sizes="192x192" href="icons/Icon-192.png">
   <style>
     html, body { width: 100%; height: 100%; margin: 0; overflow: hidden; overscroll-behavior: none; }
-    body { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; touch-action: manipulation; }
-    flt-glass-pane, flutter-view { touch-action: manipulation; }
+    body { -webkit-text-size-adjust: 100%; -webkit-tap-highlight-color: transparent; }
   </style>
+  <script>
+    (() => {
+      const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+        (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+      if (!isAppleMobile) return;
+
+      let resetFrame = 0;
+      const resetDocumentScroll = () => {
+        // Keep page-level scrolling at the Flutter view origin after iOS
+        // keyboard, viewport, orientation, or PWA visibility changes.
+        if (window.visualViewport && window.visualViewport.scale > 1.01) return;
+        if (resetFrame) cancelAnimationFrame(resetFrame);
+        resetFrame = requestAnimationFrame(() => {
+          resetFrame = 0;
+          window.scrollTo(0, 0);
+          document.documentElement.scrollTop = 0;
+          document.documentElement.scrollLeft = 0;
+          if (document.body) {
+            document.body.scrollTop = 0;
+            document.body.scrollLeft = 0;
+          }
+        });
+      };
+
+      window.addEventListener('pageshow', resetDocumentScroll, { passive: true });
+      window.addEventListener('resize', resetDocumentScroll, { passive: true });
+      window.addEventListener('orientationchange', resetDocumentScroll, { passive: true });
+      window.addEventListener('focusout', resetDocumentScroll, true);
+      document.addEventListener('visibilitychange', () => {
+        if (!document.hidden) resetDocumentScroll();
+      }, { passive: true });
+      if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', resetDocumentScroll, { passive: true });
+      }
+      resetDocumentScroll();
+    })();
+  </script>
 </head>
 <body>
   <!-- Codificador MP3 LAME para exportar mezclas desde el navegador. -->
